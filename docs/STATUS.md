@@ -63,7 +63,7 @@ Legend: **Done** = implemented and tested (API tests and/or the browser smoke te
 | Ceilings shown automatically at eye level, cut away from above | Done | |
 | Room camera views (eye level, one per room) + saved views with field of view | Done | |
 | Quick preview: real-time capture at an exact resolution (720p to 4K, square, portrait), saved as a render of the revision | Done | |
-| Photoreal render: Blender Cycles worker using the same GLB, materials, lighting preset and furniture | Done | tested on CPU: 1280×720 draft (32 samples) in 12–95 s; final quality on CPU is slow, use a GPU worker |
+| Photoreal render: Blender Cycles worker using the same GLB, materials, lighting preset and furniture | Done | CPU + OpenImageDenoise by default (draft 32, standard 96, final 256 samples); 1280×720 draft in 12–95 s on a 4-core CPU; the worker can run on any office or home PC |
 | Render queue: queued/running/done/failed/cancelled, worker auth by token, stale-job requeue, cancel | Done | |
 | Render history per revision (studio) and per project (gallery), each traceable to its model revision | Done | |
 | Before/after slider: existing-condition photo vs render | Done | images are not auto-aligned |
@@ -82,7 +82,7 @@ Legend: **Done** = implemented and tested (API tests and/or the browser smoke te
 | Client approve / request changes, shown to the designer and in project activity | Done | |
 | Turn link off / on, expiry date, view count and last viewed | Done | |
 | Email notifications to the designer on client feedback | Not started | needs an email provider (small recurring cost) |
-| Abuse protection on public comment endpoints | Partial | length limits and a cap of 1,000 comments per presentation; no IP rate limiting yet |
+| Abuse protection on public comment endpoints | Done (basic) | length limits, 1,000 comments per presentation, rate limit 10 posts / 10 min per visitor and 60 / hour per presentation (in-process, per API instance) |
 | Comments pinned to a 3D point or camera | Partial | API stores an anchor; UI doesn't create pinned comments yet |
 
 ## Not started

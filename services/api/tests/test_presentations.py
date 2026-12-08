@@ -113,3 +113,11 @@ def test_cannot_share_other_companies_or_projects_content(client, other_client):
     pres = _create(client, p, rev, render, photo)
     assert other_client.get(f"/api/presentations/{pres['id']}/comments").status_code == 404
     assert other_client.patch(f"/api/presentations/{pres['id']}", json={"is_active": False}).status_code == 404
+
+
+def test_public_posts_are_rate_limited(client):
+    p, rev, render, photo = _setup(client)
+    token = _create(client, p, rev, render, photo)["share_token"]
+    with TestClient(app) as anon:
+        codes = [anon.post(f"/api/public/p/{token}/comments", json={"name": "Spam", "body": f"msg {i}"}).status_code for i in range(12)]
+    assert codes[:10] == [201] * 10 and codes[10:] == [429, 429]

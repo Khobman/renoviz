@@ -6,10 +6,13 @@ served through them is checked against the set of files the presentation referen
 """
 import hashlib
 import secrets
+import threading
+import time
 import uuid
+from collections import defaultdict, deque
 from datetime import UTC, datetime
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 from sqlalchemy import func, or_, select
 
@@ -364,6 +367,29 @@ def _client_event(db, p: Presentation, action: str, summary: str, entity_id):
                          entity_type="presentation", entity_id=entity_id, summary=summary[:500], data={"presentation_id": str(p.id)}))
 
 
+# Best-effort, in-process rate limits for the unauthenticated write endpoints (per API instance).
+# Per visitor: 10 posts / 10 min. Per presentation (all visitors): 60 posts / hour.
+_hits: dict[str, deque] = defaultdict(deque)
+_hits_lock = threading.Lock()
+LIMITS = ((10, 600, "visitor"), (60, 3600, "presentation"))
+
+
+def _rate_limit(request: Request, p: Presentation):
+    fwd = request.headers.get("x-forwarded-for", "")
+    ip = (fwd.split(",")[0].strip() if fwd else "") or (request.client.host if request.client else "?")
+    now = time.monotonic()
+    keys = ((f"v:{p.id}:{ip}", *LIMITS[0]), (f"p:{p.id}", *LIMITS[1]))
+    with _hits_lock:
+        for key, limit, window, _ in keys:
+            q = _hits[key]
+            while q and now - q[0] > window:
+                q.popleft()
+            if len(q) >= limit:
+                raise HTTPException(429, "Too many messages in a short time. Please try again in a few minutes.")
+        for key, *_ in keys:
+            _hits[key].append(now)
+
+
 def _count_guard(db, p: Presentation):
     n = db.scalar(select(func.count()).select_from(Comment).where(Comment.presentation_id == p.id))
     if n >= MAX_COMMENTS:
@@ -371,11 +397,12 @@ def _count_guard(db, p: Presentation):
 
 
 @router.post("/public/p/{token}/comments", status_code=201)
-def public_comment(token: str, body: PublicCommentIn, db: DB):
+def public_comment(token: str, body: PublicCommentIn, db: DB, request: Request):
     p = _public(db, token)
     if not (p.permissions or {}).get("comments", True):
         raise HTTPException(403, "Comments are turned off for this presentation")
     _count_guard(db, p)
+    _rate_limit(request, p)
     c = Comment(company_id=p.company_id, project_id=p.project_id, presentation_id=p.id, entity_type=body.entity_type, entity_id=body.entity_id,
                 author_user_id=None, author_name=body.name.strip(), body=body.body.strip(), anchor=_clean_anchor(body.anchor))
     db.add(c)
@@ -385,11 +412,12 @@ def public_comment(token: str, body: PublicCommentIn, db: DB):
 
 
 @router.post("/public/p/{token}/decision", status_code=201)
-def public_decision(token: str, body: DecisionIn, db: DB):
+def public_decision(token: str, body: DecisionIn, db: DB, request: Request):
     p = _public(db, token)
     if not (p.permissions or {}).get("decision", True):
         raise HTTPException(403, "Approvals are turned off for this presentation")
     _count_guard(db, p)
+    _rate_limit(request, p)
     c = Comment(company_id=p.company_id, project_id=p.project_id, presentation_id=p.id, entity_type="decision", entity_id=None,
                 author_user_id=None, author_name=body.name.strip(), body=body.note.strip(), anchor={"decision": body.decision})
     db.add(c)

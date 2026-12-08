@@ -31,7 +31,8 @@ from app.services.files import save_file
 router = APIRouter(tags=["renders"])
 
 RESOLUTIONS = {"720p": (1280, 720), "1080p": (1920, 1080), "1440p": (2560, 1440), "4k": (3840, 2160), "square": (1600, 1600), "portrait": (1080, 1350)}
-QUALITY = {"draft": 32, "standard": 128, "final": 512}
+# Sample counts tuned for CPU rendering with denoising (see services/render-worker); a GPU worker can afford more.
+QUALITY = {"draft": 32, "standard": 96, "final": 256}
 
 
 class Camera(BaseModel):

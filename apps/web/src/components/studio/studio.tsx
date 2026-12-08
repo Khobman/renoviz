@@ -585,7 +585,7 @@ function RenderPanel({ rev, apiRef, dirty, canEdit, nav, beforeCapture }: { rev:
             <button disabled={!!busy || nav !== "orbit"} onClick={queueBlender} title="Ray-traced render in Blender Cycles from the current camera"
               className="flex-1 rounded bg-[#c9a876] px-2 py-1.5 font-medium text-studio disabled:bg-studio-3 disabled:text-[#666]">{busy === "blender" ? "Queueing…" : "Photoreal render"}</button>
           </div>
-          <p className="text-[10px] text-[#666]">Quick preview captures the real-time viewport. Photoreal renders are ray-traced in Blender by a render worker; they take from under a minute (draft) to much longer (final) and wait in a queue if no worker is running.</p>
+          <p className="text-[10px] text-[#666]">Quick preview captures the real-time viewport. Photoreal renders are ray-traced in Blender by a render worker; on a regular computer they take from under a minute (draft) to several minutes (final) and wait in a queue while no worker is running.</p>
         </div>
       ))}
       {err && <p className="mb-2 text-[#e8a090]">{err}</p>}
