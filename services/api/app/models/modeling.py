@@ -122,6 +122,8 @@ class Presentation(IdMixin, TenantMixin, TimestampMixin, Base):
     permissions: Mapped[dict] = mapped_column(JSONB, default=dict)  # {walkthrough, comments, ai_assistant, revisions}
     content: Mapped[dict] = mapped_column(JSONB, default=dict)  # selected model revisions / alternatives / renders
     expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    view_count: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    last_viewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id"))
 
 

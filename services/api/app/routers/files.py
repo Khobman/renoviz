@@ -20,9 +20,14 @@ SAFE_HEADERS = {
 
 @router.get("/{file_id}")
 def get_file(file_id: uuid.UUID, ctx: CtxDep, download: bool = False):
-    sf = get_owned(ctx, StoredFile, file_id)
+    return serve_file(get_owned(ctx, StoredFile, file_id), download)
+
+
+def serve_file(sf: StoredFile, download: bool = False, cache: str | None = None):
     disposition = "attachment" if download else "inline"
     headers = {**SAFE_HEADERS, "Content-Disposition": f"{disposition}; filename*=UTF-8''{quote(sf.original_filename)}"}
+    if cache:
+        headers["Cache-Control"] = cache
     storage = get_storage()
     path = storage.path_for(sf.storage_key)
     if path is not None:

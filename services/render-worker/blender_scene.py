@@ -229,8 +229,16 @@ def build_and_render(job, files, out_path):
     s.render.engine = "CYCLES"
     s.cycles.device = "GPU" if os.environ.get("RENDER_DEVICE") == "GPU" else "CPU"
     s.cycles.samples = int(job["settings"].get("samples", 128))
+    # CPU-first defaults: adaptive sampling stops early on clean pixels and the OpenImageDenoise AI denoiser
+    # (bundled with Blender, free, runs on CPU) cleans the rest, so low sample counts still look finished.
     s.cycles.use_adaptive_sampling = True
+    s.cycles.adaptive_threshold = 0.02
     s.cycles.use_denoising = True
+    if hasattr(s.cycles, "denoiser"):
+        s.cycles.denoiser = "OPENIMAGEDENOISE"
+    if hasattr(s.cycles, "denoising_input_passes"):
+        s.cycles.denoising_input_passes = "RGB_ALBEDO_NORMAL"
+    s.render.use_persistent_data = False
     s.cycles.max_bounces = 8
     s.render.resolution_x, s.render.resolution_y = job["width"], job["height"]
     s.render.resolution_percentage = 100

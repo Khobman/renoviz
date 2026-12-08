@@ -74,3 +74,22 @@ export interface DashboardData {
   recent_activity: Activity[];
 }
 export interface ProjectDocument { id: UUID; title: string; description: string | null; doc_type: string; area_id: UUID | null; created_at: string; file: FileMeta }
+
+export interface PresentationComment { id: UUID; author_name: string; from_client: boolean; body: string; entity_type: string; entity_id: UUID | null; anchor: { position?: number[]; target?: number[] } | null; created_at: string }
+export interface ClientDecision { decision: "approved" | "changes_requested"; name: string; note: string; at: string }
+export interface PresentationContent { message?: string | null; model_revision_ids: UUID[]; render_ids: UUID[]; comparisons: { photo_document_id: UUID; render_id: UUID; title?: string | null }[] }
+export interface Presentation {
+  id: UUID; project_id: UUID; title: string; is_active: boolean; expired: boolean; permissions: { walkthrough?: boolean; comments?: boolean; decision?: boolean };
+  content: PresentationContent; expires_at: string | null; created_at: string; view_count: number; last_viewed_at: string | null;
+  comment_count: number; decision: ClientDecision | null; share_token: string | null;
+}
+export interface PublicRender { id: UUID; label: string | null; engine: string; width: number; height: number; url: string; model_name: string; version_number: number; area_name: string }
+export interface PublicPresentation {
+  title: string; message: string | null; permissions: { walkthrough: boolean; comments: boolean; decision: boolean };
+  company: { name: string; website: string | null; phone: string | null; primary_color: string | null; accent_color: string | null; tagline: string | null; logo_url: string | null };
+  project: { name: string; location: string | null };
+  renders: PublicRender[];
+  comparisons: { title: string | null; before: { title: string; url: string }; after: PublicRender }[];
+  models: { id: UUID; name: string; area_name: string; version_number: number; source: string; file_url: string; floorplan: FloorPlan | null; scene: SceneState }[];
+  materials: Material[]; furniture: FurnitureCatalogItem[]; comments: PresentationComment[]; decision: ClientDecision | null;
+}

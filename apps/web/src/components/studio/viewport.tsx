@@ -47,7 +47,8 @@ export function Viewport(p: Props) {
   return (
     <Canvas shadows dpr={[1, 2]} gl={{ preserveDrawingBuffer: true, antialias: true }} camera={{ fov: 50, near: 0.05, far: 500, position: [14, 12, 16] }}
       onPointerMissed={() => p.nav === "orbit" && p.onSelect(null)}>
-      <color attach="background" args={[p.mode === "architectural" ? "#e8e6e1" : "#1b1b1b"]} />
+      {/* presentation: a sky tone so windows read as daylight rather than black holes; dark at night */}
+      <color attach="background" args={[p.mode === "architectural" ? "#e8e6e1" : p.scene.lighting?.preset === "evening" ? "#0d1220" : p.scene.lighting?.preset === "golden_hour" ? "#e6c9a8" : "#c4d2df"]} />
       <Suspense fallback={null}>
         <ModelScene {...p} />
         <Lights mode={p.mode} scene={p.scene} bounds={p.bounds} floorplan={p.floorplan} />

@@ -1,4 +1,4 @@
-# Status (Dec 8, 2026, after Phase 4 first version)
+# Status (Dec 8, 2026, after Phase 6 first version)
 
 Legend: **Done** = implemented and tested (API tests and/or the browser smoke test).
 **Partial** = works but with stated limits. **Not started** = no code yet.
@@ -63,7 +63,7 @@ Legend: **Done** = implemented and tested (API tests and/or the browser smoke te
 | Ceilings shown automatically at eye level, cut away from above | Done | |
 | Room camera views (eye level, one per room) + saved views with field of view | Done | |
 | Quick preview: real-time capture at an exact resolution (720p to 4K, square, portrait), saved as a render of the revision | Done | |
-| Photoreal render: Blender Cycles worker using the same GLB, materials, lighting preset and furniture | Done | tested on CPU: 1280×720 draft (32 samples) in 12–95 s; final quality on CPU is slow, use a GPU worker |
+| Photoreal render: Blender Cycles worker using the same GLB, materials, lighting preset and furniture | Done | CPU + OpenImageDenoise by default (draft 32, standard 96, final 256 samples); 1280×720 draft in 12–95 s on a 4-core CPU; the worker can run on any office or home PC |
 | Render queue: queued/running/done/failed/cancelled, worker auth by token, stale-job requeue, cancel | Done | |
 | Render history per revision (studio) and per project (gallery), each traceable to its model revision | Done | |
 | Before/after slider: existing-condition photo vs render | Done | images are not auto-aligned |
@@ -71,7 +71,20 @@ Legend: **Done** = implemented and tested (API tests and/or the browser smoke te
 | Materials in Blender match the browser closely but not exactly | Partial | same colours/roughness/pattern type; pattern detail differs |
 | Lighting for imported (uploaded) GLBs without a floor plan | Partial | sun + sky only, no room lights |
 
+## Phase 6: client presentations — first version Done
+| Feature | Status | Notes |
+|---|---|---|
+| Share link per presentation (random 32-character token, only its SHA-256 stored) | Done | link shown once; kept in the creating browser for re-copying; "New link" replaces it |
+| Choose content: renders, before/after pairs, 3D model revisions, message | Done | API rejects items from other projects or companies (tested) |
+| Public client page (no account): company branding, renders gallery + lightbox, before/after slider, interactive 3D with room views and first-person walk | Done | `noindex`, `no-referrer`; sample models are labelled as samples to the client |
+| Public files limited to what the presentation references | Done | any other file id → 404 (tested) |
+| Client comments and designer replies | Done | client name only, no client accounts |
+| Client approve / request changes, shown to the designer and in project activity | Done | |
+| Turn link off / on, expiry date, view count and last viewed | Done | |
+| Email notifications to the designer on client feedback | Not started | needs an email provider (small recurring cost) |
+| Abuse protection on public comment endpoints | Done (basic) | length limits, 1,000 comments per presentation, rate limit 10 posts / 10 min per visitor and 60 / hour per presentation (in-process, per API instance) |
+| Comments pinned to a 3D point or camera | Partial | API stores an anchor; UI doesn't create pinned comments yet |
+
 ## Not started
 * Phase 5: Claude assistant with tool calling
-* Phase 6: client presentation links, comments, feedback
 * Design alternatives UI (table exists), S3/Supabase storage backend, background job queue

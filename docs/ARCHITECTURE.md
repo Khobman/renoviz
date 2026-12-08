@@ -76,3 +76,11 @@ infer scale. Output is the same FloorPlan JSON the editor and GLB builder use, w
 It runs synchronously (~0.2 s on a 2400 px preview); move it to the job queue when inputs get bigger.
 The 2D editor (`apps/web/src/components/plan`) overlays the plan on the blueprint preview using
 `calibration.px_per_m`.
+
+## Client presentations (Phase 6)
+`Presentation` rows hold the chosen content (`content` JSON: render ids, before/after pairs, model revision ids,
+message), permissions (walkthrough, comments, decision), expiry and view stats. The share token is never stored:
+only `sha256(token)`. Public routes live under `/api/public/p/{token}`; the file route serves a file only if
+it belongs to one of the presentation's renders, photos, model revisions or the company logo. Client comments and
+decisions are `Comment` rows with `author_user_id = NULL` and also write an `ActivityEvent` (no actor).
+The client page is `apps/web/src/app/(public)/p/[token]`, outside the session gate.
