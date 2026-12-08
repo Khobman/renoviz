@@ -109,6 +109,16 @@ def _check_scene(scene: dict):
     import json
     if len(json.dumps(scene)) > MAX_SCENE_BYTES:
         raise HTTPException(413, "Scene data too large")
+    from app.services.geometry.furniture import CATALOG
+    items = scene.get("furniture", [])
+    ok = isinstance(items, list) and len(items) <= 500 and all(
+        isinstance(f, dict) and f.get("key") in CATALOG and isinstance(f.get("id"), str)
+        and isinstance(f.get("position"), list) and len(f["position"]) == 2 and all(isinstance(v, (int, float)) for v in f["position"])
+        and isinstance(f.get("rotation", 0), (int, float))
+        and all(isinstance(k, str) and isinstance(v, str) for k, v in (f.get("materials") or {}).items())
+        for f in items)
+    if not ok:
+        raise HTTPException(422, "Invalid furniture list: each item needs id, a catalogue key, position [x, y] and rotation")
 
 
 @router.get("/areas/{area_id}/models", response_model=list[ModelOut])

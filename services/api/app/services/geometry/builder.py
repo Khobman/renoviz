@@ -64,13 +64,17 @@ def build_scene(plan: FloorPlan) -> trimesh.Scene:
     for o in plan.openings:
         openings_by_wall.setdefault(o.wall_id, []).append(o)
 
-    for w in plan.walls:
-        h = w.height or plan.default_wall_height
+    for i, w in enumerate(plan.walls):
+        # Walls overlap at corners; stagger their tops by < 3 mm so the overlapping top faces are never
+        # coplanar (coplanar faces render as black specks in Cycles and flicker in WebGL).
+        h = (w.height or plan.default_wall_height) - (i % 7) * 0.0004
         dx, dy = w.end[0] - w.start[0], w.end[1] - w.start[1]
         length = math.hypot(dx, dy)
         angle = math.atan2(dy, dx)
-        # Extend each wall by half thickness at both ends so corners close cleanly.
-        ext = w.thickness / 2
+        # Extend each wall by (almost) half thickness at both ends so corners close cleanly. The 2 mm
+        # shortfall keeps end caps from being coplanar with the neighbouring wall's face, which renders
+        # as black streaks in Cycles (and z-fighting in WebGL).
+        ext = max(0.0, w.thickness / 2 - 0.002)
         sx, sy = w.start[0] - math.cos(angle) * ext, w.start[1] - math.sin(angle) * ext
         total = length + 2 * ext
         ops = sorted(openings_by_wall.get(w.id, []), key=lambda o: o.offset)

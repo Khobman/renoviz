@@ -4,13 +4,14 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
 import { AreaPanel } from "@/components/area-panel";
+import { RendersTab } from "@/components/renders-tab";
 import { useCan, useSession } from "@/components/session";
 import { Button, Card, Dialog, Empty, ErrorNote, Field, Input, Select, Spinner, Textarea } from "@/components/ui";
 import { api, fileUrl, useApi } from "@/lib/api";
 import { PROJECT_CATEGORIES, PROJECT_STATUSES, bytes, formatDate, humanize, timeAgo } from "@/lib/format";
 import type { Activity, ProjectDetail, ProjectDocument } from "@/lib/types";
 
-const TABS = ["Areas", "Details & team", "Documents & photos", "Activity"] as const;
+const TABS = ["Areas", "Renders", "Details & team", "Documents & photos", "Activity"] as const;
 
 export default function ProjectPage() {
   const { id } = useParams<{ id: string }>();
@@ -80,6 +81,7 @@ export default function ProjectPage() {
           </div>
         </div>
       )}
+      {tab === "Renders" && <RendersTab projectId={p.id} />}
       {tab === "Details & team" && <DetailsTab p={p} />}
       {tab === "Documents & photos" && <DocumentsTab p={p} />}
       {tab === "Activity" && <ActivityTab projectId={p.id} />}

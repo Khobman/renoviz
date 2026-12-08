@@ -18,6 +18,11 @@ make api          # FastAPI on :8000  (docs at http://localhost:8000/api/docs)
 make web          # Next.js on :3000
 ```
 
+Photoreal renders need a render worker (Blender as a Python module, ~400 MB download, Python 3.13).
+Set the same long random `RENDER_WORKER_TOKEN` for the API and the worker, then `make worker`.
+Without a worker, photoreal jobs simply wait in the queue; quick previews still work.
+See [services/render-worker/README.md](services/render-worker/README.md).
+
 Open http://localhost:3000, create a company account, create a project, upload a blueprint,
 then add a model in a renovation area and open it in the 3D Studio.
 
@@ -26,6 +31,8 @@ then add a model in a renovation area and open it in the 3D Studio.
 ```bash
 make test                 # API tests (pytest, needs a renoviz_test database) + typecheck + lint
 node e2e/smoke.mjs        # full browser flow, see e2e/README.md
+node e2e/phase3.mjs       # blueprint → 3D reconstruction flow
+node e2e/phase4.mjs       # furniture, previews, Blender render (runs the worker once), before/after
 ```
 
 The API tests expect `postgresql+psycopg://postgres@localhost:5432/renoviz_test`

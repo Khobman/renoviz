@@ -23,6 +23,9 @@ class Settings(BaseSettings):
 
     max_upload_mb: int = 100
 
+    # Shared secret for render workers (Blender) calling /api/internal/*. Empty = workers disabled.
+    render_worker_token: str | None = None
+
     # Anthropic (Phase 5). Never hard-code; read from env only.
     anthropic_api_key: str | None = None
 

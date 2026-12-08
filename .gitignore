@@ -8,3 +8,4 @@ __pycache__/
 services/api/storage/
 .pytest_cache/
 *.tsbuildinfo
+e2e/node_modules
