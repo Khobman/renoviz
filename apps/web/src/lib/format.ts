@@ -29,3 +29,11 @@ export const SOURCE_LABEL: Record<string, string> = {
   floorplan_editor: "Edited floor plan",
   reconstruction: "Reconstructed from blueprint",
 };
+
+/** Black or white text, whichever reads better on the given hex colour. */
+export function readableOn(hex: string) {
+  const h = hex.replace("#", "");
+  if (h.length !== 6) return "#111";
+  const [r, g, b] = [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.55 ? "#111" : "#fff";
+}

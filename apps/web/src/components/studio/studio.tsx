@@ -8,6 +8,7 @@ import { useCan } from "@/components/session";
 import { api, fileUrl, useApi } from "@/lib/api";
 import { SOURCE_LABEL, humanize, timeAgo } from "@/lib/format";
 import type { CameraPreset, FloorPlan, FurnitureCatalogItem, FurnitureItem, Material, Model3D, ModelRevision, Render, SceneState } from "@/lib/types";
+import { roomViews } from "./cameras";
 import { furnitureKey } from "./furniture";
 import { ROLE_DEFAULT } from "./materials";
 import type { Group } from "./model-groups";
@@ -382,17 +383,6 @@ function LightingPanel({ scene, setScene }: { scene: SceneState; setScene(fn: (s
       <p className="text-[10px] text-[#666]">Golden hour and Evening add warm interior lights at each room centre.</p>
     </Section>
   );
-}
-
-/** Eye-level (1.5 m) view from inside one corner of each room's bounding box towards the opposite corner. */
-export function roomViews(plan: FloorPlan | null): CameraPreset[] {
-  return (plan?.rooms ?? []).map((r) => {
-    const xs = r.polygon.map((p) => p[0]), ys = r.polygon.map((p) => p[1]);
-    const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
-    const inset = Math.min(0.45, (x1 - x0) / 4, (y1 - y0) / 4);
-    const [cx, cy] = centroid(r.polygon);
-    return { name: r.name, position: [x1 - inset, 1.5, y1 - inset], target: [cx - (x1 - cx) * 0.3, 1.2, cy - (y1 - cy) * 0.3], fov: 65 };
-  });
 }
 
 function CamerasPanel({ scene, setScene, apiRef, nav, canEdit, plan }: { scene: SceneState; setScene(fn: (s: SceneState) => SceneState): void; apiRef: React.RefObject<ViewportApi | null>; nav: Nav; canEdit: boolean; plan: FloorPlan | null }) {

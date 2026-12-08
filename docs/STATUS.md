@@ -1,4 +1,4 @@
-# Status (Dec 8, 2026, after Phase 4 first version)
+# Status (Dec 8, 2026, after Phase 6 first version)
 
 Legend: **Done** = implemented and tested (API tests and/or the browser smoke test).
 **Partial** = works but with stated limits. **Not started** = no code yet.
@@ -71,7 +71,20 @@ Legend: **Done** = implemented and tested (API tests and/or the browser smoke te
 | Materials in Blender match the browser closely but not exactly | Partial | same colours/roughness/pattern type; pattern detail differs |
 | Lighting for imported (uploaded) GLBs without a floor plan | Partial | sun + sky only, no room lights |
 
+## Phase 6: client presentations — first version Done
+| Feature | Status | Notes |
+|---|---|---|
+| Share link per presentation (random 32-character token, only its SHA-256 stored) | Done | link shown once; kept in the creating browser for re-copying; "New link" replaces it |
+| Choose content: renders, before/after pairs, 3D model revisions, message | Done | API rejects items from other projects or companies (tested) |
+| Public client page (no account): company branding, renders gallery + lightbox, before/after slider, interactive 3D with room views and first-person walk | Done | `noindex`, `no-referrer`; sample models are labelled as samples to the client |
+| Public files limited to what the presentation references | Done | any other file id → 404 (tested) |
+| Client comments and designer replies | Done | client name only, no client accounts |
+| Client approve / request changes, shown to the designer and in project activity | Done | |
+| Turn link off / on, expiry date, view count and last viewed | Done | |
+| Email notifications to the designer on client feedback | Not started | needs an email provider (small recurring cost) |
+| Abuse protection on public comment endpoints | Partial | length limits and a cap of 1,000 comments per presentation; no IP rate limiting yet |
+| Comments pinned to a 3D point or camera | Partial | API stores an anchor; UI doesn't create pinned comments yet |
+
 ## Not started
 * Phase 5: Claude assistant with tool calling
-* Phase 6: client presentation links, comments, feedback
 * Design alternatives UI (table exists), S3/Supabase storage backend, background job queue

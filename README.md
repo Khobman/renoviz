@@ -33,6 +33,7 @@ make test                 # API tests (pytest, needs a renoviz_test database) + 
 node e2e/smoke.mjs        # full browser flow, see e2e/README.md
 node e2e/phase3.mjs       # blueprint → 3D reconstruction flow
 node e2e/phase4.mjs       # furniture, previews, Blender render (runs the worker once), before/after
+node e2e/phase6.mjs       # client presentation: create link, client view/comment/decision, revoke
 ```
 
 The API tests expect `postgresql+psycopg://postgres@localhost:5432/renoviz_test`
