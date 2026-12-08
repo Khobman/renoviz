@@ -1,0 +1,17 @@
+alembic==1.20.1
+argon2-cffi==25.1.0
+email-validator==2.4.0
+fastapi==0.165.2
+mapbox_earcut==2.1.0
+numpy==2.5.5
+pillow==13.0.0
+psycopg==3.3.10
+pydantic==2.14.4
+pydantic-settings==2.16.4
+PyJWT==2.15.1
+pypdfium2==5.15.2
+python-multipart==0.0.34
+shapely==2.2.0
+SQLAlchemy==2.1.10
+trimesh==5.2.2
+uvicorn==0.56.0

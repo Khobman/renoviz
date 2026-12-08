@@ -1,0 +1,38 @@
+@import "tailwindcss";
+
+@theme {
+  --color-paper: #f7f5f1;
+  --color-paper-2: #efebe4;
+  --color-line: #e2ddd4;
+  --color-line-strong: #cfc8bc;
+  --color-ink: #23221f;
+  --color-ink-2: #4a4843;
+  --color-mute: #8a857b;
+  --color-accent: #9a7a4f;
+  --color-accent-soft: #efe6d8;
+  --color-sage: #6f7d68;
+  --color-danger: #a24a3c;
+  --color-studio: #141414;
+  --color-studio-2: #1c1c1c;
+  --color-studio-3: #262626;
+  --color-studio-line: #2f2f2f;
+  --font-sans: var(--font-ui), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-display-face), Georgia, serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+html, body { height: 100%; }
+body {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+::selection { background: var(--color-accent-soft); }
+.font-display { font-family: var(--font-display); letter-spacing: -0.01em; }
+.tabular { font-variant-numeric: tabular-nums; }
+.checker {
+  background-image: linear-gradient(45deg, #ece8e1 25%, transparent 25%), linear-gradient(-45deg, #ece8e1 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #ece8e1 75%), linear-gradient(-45deg, transparent 75%, #ece8e1 75%);
+  background-size: 16px 16px; background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+}

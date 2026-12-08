@@ -1,0 +1,123 @@
+import { chromium } from "playwright-core";
+const B = "http://localhost:3000";
+const shot = (p, n) => p.screenshot({ path: `/tmp/shots/${n}.png` });
+const browser = await chromium.launch({ executablePath: "/usr/bin/google-chrome", args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
+const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+const errors = [];
+page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+page.on("pageerror", (e) => errors.push("PAGEERROR " + e.message));
+let cur = ""; page.on("pageerror", (e) => console.log("  [pageerror during", cur + "]", e.message.slice(0, 120)));
+const step = async (name, fn) => { cur = name; try { await fn(); console.log("✓", name); } catch (e) { console.log("✗", name, e.message.split("\n")[0]); await shot(page, "FAIL-" + name.replace(/\W+/g, "_")); throw e; } };
+
+const email = `demo${Date.now()}@northline-reno.com`;
+await step("signup", async () => {
+  await page.goto(B + "/");
+  await page.waitForSelector("text=Welcome back");
+  await page.click("text=Create a company account");
+  await page.fill("input[name=company_name]", "Northline Renovations");
+  await page.fill("input[name=full_name]", "Dana Builder");
+  await page.fill("input[name=email]", email);
+  await page.fill("input[name=password]", "a-strong-password");
+  await page.click("button:has-text('Create workspace')");
+  await page.waitForSelector("text=Recent projects");
+  await shot(page, "01-dashboard-empty");
+});
+await step("create project", async () => {
+  await page.click("button:has-text('New project')");
+  await page.fill("input[name=name]", "Smith Residence");
+  await page.fill("input[name=location]", "12 Elm Street, Toronto");
+  await page.fill("input[name=client_name]", "Jane Smith");
+  await page.click("button:has-text('Add area')");
+  await page.locator("input[placeholder='e.g. Basement Renovation']").nth(1).fill("Basement Renovation");
+  await page.click("button:has-text('Create project')");
+  await page.waitForSelector("h1:has-text('Smith Residence')");
+  await page.waitForSelector("text=No blueprints in this area");
+});
+await step("upload blueprint", async () => {
+  await page.click("button:has-text('Upload blueprint')");
+  await page.fill("input[name=name]", "Main floor plan");
+  await page.setInputFiles("input[name=file]", "./e2e/files/plan_v1.png");
+  await page.click("form button:has-text('Upload')");
+  await page.waitForSelector("text=1 revision");
+  await shot(page, "02-project-area");
+});
+await step("blueprint revisions", async () => {
+  await page.click("text=Main floor plan");
+  await page.waitForSelector("text=Revision history");
+  await page.click("button:has-text('Upload new revision')");
+  await page.setInputFiles("input[name=file]", "./e2e/files/plan_v2.png");
+  await page.fill("textarea[name=description]", "Opened kitchen wall");
+  await page.click("button:has-text('Upload as v2')");
+  await page.waitForSelector("text=Revision 2");
+  await page.click("button:has-text('Duplicate revision')");
+  await page.waitForSelector("text=Revision 3");
+  await page.check("input[aria-label='Compare v1']");
+  await page.check("input[aria-label='Compare v2']");
+  await page.waitForSelector("text=Side by side");
+  await shot(page, "03-compare-side");
+  await page.click("button:has-text('Overlay')");
+  await page.check("text=Highlight differences");
+  await shot(page, "04-compare-diff");
+});
+await step("pdf upload", async () => {
+  await page.click("text=Exit compare");
+  await page.click("a:has-text('Kitchen Renovation'), a:has-text('←')");
+  await page.waitForSelector("h1:has-text('Smith Residence')");
+  await page.click("button:has-text('Upload blueprint')");
+  await page.fill("input[name=name]", "Plan (PDF)");
+  await page.setInputFiles("input[name=file]", "./e2e/files/plan.pdf");
+  await page.click("form button:has-text('Upload')");
+  await page.waitForSelector("text=Plan (PDF)");
+});
+await step("sample model", async () => {
+  await page.click("button:has-text('Add sample model')");
+  await page.waitForSelector("button:has-text('Open latest in 3D Studio')");
+  await shot(page, "05-area-with-model");
+  await page.click("button:has-text('Open latest in 3D Studio')");
+  await page.waitForSelector("canvas");
+  await page.waitForSelector("text=Walls");
+  await page.waitForTimeout(2500);
+  await shot(page, "06-studio-presentation");
+});
+await step("studio edit materials", async () => {
+  await page.locator("aside button:has-text('living')").first().click();
+  await page.waitForSelector("text=Floor area");
+  await page.click("button[title='Dark Walnut Hardwood']");
+  await page.waitForSelector("button:has-text('Save as new revision')");
+  await page.waitForTimeout(800);
+  await shot(page, "07-studio-walnut");
+  await page.click("button:has-text('Architectural')");
+  await page.waitForTimeout(1200);
+  await shot(page, "08-studio-architectural");
+  await page.click("button:has-text('Presentation')");
+  await page.click("button:has-text('Evening')");
+  await page.waitForTimeout(800);
+  await shot(page, "09-studio-evening");
+  await page.click("button:has-text('Save as new revision')");
+  await page.fill("textarea", "Walnut floor, evening lighting");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await page.waitForSelector("text=Walnut floor, evening lighting");
+  await page.waitForTimeout(1500);
+});
+await step("geometry edit", async () => {
+  await page.locator("aside button:has-text('living')").first().click();
+  await page.locator("label:has-text('Ceiling height') input").fill("3.1");
+  await page.click("button:has-text('Save as new revision')");
+  await page.fill("textarea", "Raised living room ceiling");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await page.waitForSelector("text=Raised living room ceiling");
+});
+await step("walk mode", async () => {
+  await page.click("button:has-text('Walk')");
+  await page.waitForSelector("text=Click to walk through");
+  await page.waitForTimeout(1500);
+  await shot(page, "10-walk-overlay");
+});
+await step("dashboard populated", async () => {
+  await page.goto(B + "/");
+  await page.waitForSelector("text=Recent 3D models");
+  await page.waitForTimeout(800);
+  await shot(page, "11-dashboard");
+});
+console.log("console errors:", errors.length ? errors : "none");
+await browser.close();
