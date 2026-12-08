@@ -104,6 +104,11 @@ class Render(IdMixin, TenantMixin, Base):
     error: Mapped[str | None] = mapped_column(Text)
     author_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    label: Mapped[str | None] = mapped_column(String(200))
+    settings: Mapped[dict] = mapped_column(JSONB, default=dict)  # quality, samples, mode
+    started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    worker: Mapped[str | None] = mapped_column(String(100))
 
     file: Mapped[StoredFile | None] = relationship(lazy="joined")
 

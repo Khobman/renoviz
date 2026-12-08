@@ -37,6 +37,17 @@ BUILTIN = [
     ("brushed_steel", "Brushed Stainless Steel", "metal", {"base_color": "#b4b6b8", "roughness": 0.35, "metalness": 1.0}),
     ("matte_black_metal", "Matte Black Metal", "metal", {"base_color": "#1b1b1b", "roughness": 0.6, "metalness": 0.8}),
     ("brushed_brass", "Brushed Brass", "metal", {"base_color": "#b5935a", "roughness": 0.3, "metalness": 1.0}),
+    ("fabric_oatmeal", "Fabric, Oatmeal Boucle", "fabric", {"base_color": "#d8cdbb", "roughness": 0.95, "metalness": 0.0, "pattern": "linen"}),
+    ("fabric_charcoal", "Fabric, Charcoal Wool", "fabric", {"base_color": "#45464a", "roughness": 0.95, "metalness": 0.0, "pattern": "linen"}),
+    ("fabric_linen", "Fabric, Natural Linen", "fabric", {"base_color": "#e2d9c8", "roughness": 0.95, "metalness": 0.0, "pattern": "linen"}),
+    ("fabric_white", "Fabric, White Cotton", "fabric", {"base_color": "#f3f1ec", "roughness": 0.95, "metalness": 0.0}),
+    ("fabric_sage", "Fabric, Sage Velvet", "fabric", {"base_color": "#8d9a82", "roughness": 0.8, "metalness": 0.0}),
+    ("leather_cognac", "Leather, Cognac", "fabric", {"base_color": "#8a4f2a", "roughness": 0.55, "metalness": 0.0}),
+    ("ceramic_white", "Glazed Ceramic, White", "fixture", {"base_color": "#f6f6f4", "roughness": 0.08, "metalness": 0.0}),
+    ("mirror", "Mirror", "fixture", {"base_color": "#e8eef0", "roughness": 0.02, "metalness": 1.0}),
+    ("screen_black", "Black Glass / Screen", "fixture", {"base_color": "#0c0c0d", "roughness": 0.08, "metalness": 0.0}),
+    ("light_warm", "Light, Warm White (emissive)", "fixture", {"base_color": "#fff1d6", "roughness": 0.5, "metalness": 0.0, "emissive": "#ffe2b0", "emissive_strength": 6}),
+    ("foliage", "Foliage", "fixture", {"base_color": "#4d6b3c", "roughness": 0.7, "metalness": 0.0}),
     ("clear_glass", "Clear Glass", "glass", {"base_color": "#dfe9ee", "roughness": 0.05, "metalness": 0.0, "opacity": 0.25, "transmission": 0.9}),
 ]
 

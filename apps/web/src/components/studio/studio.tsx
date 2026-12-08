@@ -7,10 +7,11 @@ import * as THREE from "three";
 import { useCan } from "@/components/session";
 import { api, fileUrl, useApi } from "@/lib/api";
 import { SOURCE_LABEL, humanize, timeAgo } from "@/lib/format";
-import type { CameraPreset, FloorPlan, Material, Model3D, ModelRevision, SceneState } from "@/lib/types";
+import type { CameraPreset, FloorPlan, FurnitureCatalogItem, FurnitureItem, Material, Model3D, ModelRevision, Render, SceneState } from "@/lib/types";
+import { furnitureKey } from "./furniture";
 import { ROLE_DEFAULT } from "./materials";
 import type { Group } from "./model-groups";
-import { Viewport, type Mode, type Nav, type ViewportApi } from "./viewport";
+import { Viewport, type Mode, type Nav, type Pose, type ViewportApi } from "./viewport";
 
 const ROLE_ORDER = ["wall", "floor", "ceiling", "door", "window", "object"] as const;
 const ROLE_LABEL: Record<string, string> = { wall: "Walls", floor: "Floors", ceiling: "Ceilings", door: "Doors", window: "Windows", object: "Objects" };
@@ -33,6 +34,8 @@ export function Studio({ rev }: { rev: ModelRevision }) {
   const { data: model } = useApi<Model3D>(`/models/${rev.model_id}`);
   const { data: materials } = useApi<Material[]>("/materials");
   const library = useMemo(() => Object.fromEntries((materials ?? []).map((m) => [m.key, m])), [materials]);
+  const { data: catalogList } = useApi<FurnitureCatalogItem[]>("/furniture");
+  const catalog = useMemo(() => Object.fromEntries((catalogList ?? []).map((c) => [c.key, c])), [catalogList]);
 
   const [mode, setMode] = useState<Mode>("presentation");
   const [nav, setNav] = useState<Nav>("orbit");
@@ -62,6 +65,18 @@ export function Studio({ rev }: { rev: ModelRevision }) {
   }, [rev.floorplan, bounds]);
 
   const selGroup = groups.find((g) => g.key === selected) ?? null;
+  const selFurniture = (scene.furniture ?? []).find((f) => furnitureKey(f.id) === selected) ?? null;
+
+  const setFurniture = useCallback((fn: (items: FurnitureItem[]) => FurnitureItem[]) => setScene((s) => ({ ...s, furniture: fn(s.furniture ?? []) })), []);
+  const onMoveFurniture = useCallback((id: string, position: [number, number]) => setFurniture((items) => items.map((f) => (f.id === id ? { ...f, position } : f))), [setFurniture]);
+  function addFurniture(key: string) {
+    const t = apiRef.current?.getPose().target ?? [0, 0, 0];
+    const id = `f${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
+    setFurniture((items) => [...items, { id, key, position: [Math.round(t[0] * 100) / 100, Math.round(t[2] * 100) / 100], rotation: 0 }]);
+    setMode("presentation");
+    setNav("orbit");
+    setSelected(furnitureKey(id));
+  }
 
   function assign(keys: string[], materialKey: string | null) {
     setScene((s) => {
@@ -146,7 +161,8 @@ export function Studio({ rev }: { rev: ModelRevision }) {
         {/* viewport */}
         <main className="relative min-w-0 flex-1">
           <Viewport url={rev.file ? fileUrl(rev.file.id) : ""} mode={mode} nav={nav} scene={scene} library={library} selected={selected} hidden={hidden}
-            floorplan={rev.floorplan} onGroups={onGroups} onSelect={setSelected} onBounds={onBounds} bounds={bounds} walkStart={walkStart} apiRef={apiRef} onLockChange={setLocked} />
+            floorplan={rev.floorplan} onGroups={onGroups} onSelect={setSelected} onBounds={onBounds} bounds={bounds} walkStart={walkStart} apiRef={apiRef} onLockChange={setLocked}
+            catalog={catalog} canEdit={canEdit} onMoveFurniture={onMoveFurniture} />
           {groups.length === 0 && <div className="pointer-events-none absolute inset-0 flex items-center justify-center text-xs text-[#888]">Loading model…</div>}
           {nav === "walk" && !locked && (
             <div className="absolute inset-0 flex items-center justify-center bg-black/40">
@@ -171,7 +187,18 @@ export function Studio({ rev }: { rev: ModelRevision }) {
 
         {/* properties */}
         <aside className="w-80 shrink-0 overflow-y-auto border-l border-studio-line bg-studio-2 text-xs">
-          {selGroup ? (
+          {selFurniture ? (
+            <Section title="Selection">
+              <FurnitureProps item={selFurniture} catalog={catalog} materials={materials ?? []} canEdit={canEdit} onClear={() => setSelected(null)}
+                onChange={(patch) => setFurniture((items) => items.map((f) => (f.id === selFurniture.id ? { ...f, ...patch } : f)))}
+                onDelete={() => { setFurniture((items) => items.filter((f) => f.id !== selFurniture.id)); setSelected(null); }}
+                onDuplicate={() => {
+                  const id = `f${Date.now().toString(36)}`;
+                  setFurniture((items) => [...items, { ...structuredClone(selFurniture), id, position: [selFurniture.position[0] + 0.5, selFurniture.position[1] + 0.5] }]);
+                  setSelected(furnitureKey(id));
+                }} />
+            </Section>
+          ) : selGroup ? (
             <Section title="Selection">
               <div className="mb-2 flex items-center justify-between">
                 <span className="text-sm text-white">{ROLE_LABEL[selGroup.role].replace(/s$/, "")} · {selGroup.label}</span>
@@ -188,8 +215,10 @@ export function Studio({ rev }: { rev: ModelRevision }) {
             </Section>
           )}
           {selGroup && mode === "architectural" && <Section title="Material"><p className="text-[#777]">Switch to Presentation mode to edit materials. Architectural mode shows neutral geometry.</p></Section>}
+          {canEdit && <FurniturePanel catalog={catalogList ?? []} onAdd={addFurniture} count={scene.furniture?.length ?? 0} />}
           {mode === "presentation" && <LightingPanel scene={scene} setScene={setScene} />}
-          <CamerasPanel scene={scene} setScene={setScene} apiRef={apiRef} nav={nav} canEdit={canEdit} />
+          <CamerasPanel scene={scene} setScene={setScene} apiRef={apiRef} nav={nav} canEdit={canEdit} plan={rev.floorplan} />
+          <RenderPanel rev={rev} apiRef={apiRef} dirty={dirty} canEdit={canEdit} nav={nav} beforeCapture={() => { setSelected(null); setMode("presentation"); }} />
           <Section title="Revision">
             <dl className="space-y-1 text-[#aaa]">
               <div>v{rev.version_number} · {humanize(rev.status)} · {rev.author_name ?? "unknown"} · {timeAgo(rev.created_at)}</div>
@@ -207,7 +236,7 @@ export function Studio({ rev }: { rev: ModelRevision }) {
 
 function role_ceiling_note(groups: Group[], nav: Nav) {
   if (nav !== "orbit" || !groups.some((g) => g.role === "ceiling")) return null;
-  return <p className="px-3 pb-2 text-[11px] text-[#666]">Ceilings are cut away in orbit view and shown in walk mode.</p>;
+  return <p className="px-3 pb-2 text-[11px] text-[#666]">Ceilings are cut away when the camera is above the walls and shown at eye level or in walk mode.</p>;
 }
 
 function ToolBtn({ active, children, ...p }: React.ButtonHTMLAttributes<HTMLButtonElement> & { active?: boolean }) {
@@ -329,7 +358,7 @@ function MaterialPicker({ group, groups, scene, materials, onAssign, canEdit }: 
         ))}
       </div>
       {canEdit && current && <button className="mt-2 text-[#999] hover:text-white" onClick={() => onAssign(scope === "one" ? [group.key] : sameRole, null)}>Reset to default</button>}
-      <p className="mt-2 text-[10px] text-[#666]">Patterns are procedural placeholders. Photographic texture sets come with the Phase 4 materials work.</p>
+      <p className="mt-2 text-[10px] text-[#666]">Patterns are procedural (generated, not photographic). Blender renders use matching procedural shaders.</p>
     </div>
   );
 }
@@ -355,11 +384,32 @@ function LightingPanel({ scene, setScene }: { scene: SceneState; setScene(fn: (s
   );
 }
 
-function CamerasPanel({ scene, setScene, apiRef, nav, canEdit }: { scene: SceneState; setScene(fn: (s: SceneState) => SceneState): void; apiRef: React.RefObject<ViewportApi | null>; nav: Nav; canEdit: boolean }) {
+/** Eye-level (1.5 m) view from inside one corner of each room's bounding box towards the opposite corner. */
+export function roomViews(plan: FloorPlan | null): CameraPreset[] {
+  return (plan?.rooms ?? []).map((r) => {
+    const xs = r.polygon.map((p) => p[0]), ys = r.polygon.map((p) => p[1]);
+    const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+    const inset = Math.min(0.45, (x1 - x0) / 4, (y1 - y0) / 4);
+    const [cx, cy] = centroid(r.polygon);
+    return { name: r.name, position: [x1 - inset, 1.5, y1 - inset], target: [cx - (x1 - cx) * 0.3, 1.2, cy - (y1 - cy) * 0.3], fov: 65 };
+  });
+}
+
+function CamerasPanel({ scene, setScene, apiRef, nav, canEdit, plan }: { scene: SceneState; setScene(fn: (s: SceneState) => SceneState): void; apiRef: React.RefObject<ViewportApi | null>; nav: Nav; canEdit: boolean; plan: FloorPlan | null }) {
   const cams = scene.cameras ?? [];
   const [name, setName] = useState("");
+  const rooms = roomViews(plan);
   return (
-    <Section title="Saved cameras">
+    <Section title="Cameras">
+      {rooms.length > 0 && (
+        <div className="mb-3">
+          <div className="mb-1 text-[#999]">Room views (eye level)</div>
+          <div className="flex flex-wrap gap-1">
+            {rooms.map((c) => <button key={c.name} disabled={nav !== "orbit"} onClick={() => apiRef.current?.setPose(c)} className="rounded bg-studio-3 px-2 py-1 text-[#ccc] hover:text-white disabled:text-[#555]">{c.name}</button>)}
+          </div>
+        </div>
+      )}
+      <div className="mb-1 text-[#999]">Saved views</div>
       {cams.length === 0 && <p className="mb-2 text-[#777]">No saved views yet.</p>}
       <ul className="mb-2 space-y-1">
         {cams.map((c, i) => (
@@ -399,6 +449,188 @@ function SaveDialog({ busy, onCancel, onSave, planDirty }: { busy: boolean; onCa
           <button disabled={busy} className="rounded bg-[#c9a876] px-3 py-1.5 font-medium text-studio">{busy ? "Saving…" : "Save"}</button>
         </div>
       </form>
+    </div>
+  );
+}
+
+const FURN_CATS: Record<string, string> = { sofas: "Sofas & armchairs", tables: "Tables", chairs: "Chairs", beds: "Beds", cabinets: "Storage", kitchen: "Kitchen", appliances: "Appliances", lighting: "Lighting", bathroom: "Bathroom", decor: "Decor" };
+
+function FurniturePanel({ catalog, onAdd, count }: { catalog: FurnitureCatalogItem[]; onAdd(key: string): void; count: number }) {
+  const [open, setOpen] = useState(false);
+  const [cat, setCat] = useState("sofas");
+  const cats = [...new Set(catalog.map((c) => c.category))];
+  return (
+    <Section title={`Furniture & fixtures${count ? ` · ${count} placed` : ""}`}>
+      {!open ? (
+        <button onClick={() => setOpen(true)} className="w-full rounded bg-studio-3 px-2 py-1.5 text-[#ccc] hover:text-white">Add furniture…</button>
+      ) : (
+        <div>
+          <select value={cat} onChange={(e) => setCat(e.target.value)} aria-label="Furniture category" className="mb-2 w-full rounded border border-studio-line bg-studio px-2 py-1">
+            {cats.map((c) => <option key={c} value={c}>{FURN_CATS[c] ?? humanize(c)}</option>)}
+          </select>
+          <ul className="space-y-0.5">
+            {catalog.filter((c) => c.category === cat).map((c) => (
+              <li key={c.key}>
+                <button onClick={() => onAdd(c.key)} className="flex w-full items-center justify-between rounded px-2 py-1 text-left text-[#ccc] hover:bg-studio-3 hover:text-white">
+                  <span>{c.name}</span>
+                  <span className="tabular text-[10px] text-[#777]">{Math.round(c.dimensions.w * 100)}×{Math.round(c.dimensions.d * 100)} cm</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-2 text-[10px] text-[#666]">Items are placed at the centre of the view. Drag the arrows to move them. Models are simple parametric shapes at real dimensions, not manufacturer products.</p>
+          <button onClick={() => setOpen(false)} className="mt-1 text-[#777] hover:text-white">close</button>
+        </div>
+      )}
+    </Section>
+  );
+}
+
+function FurnitureProps({ item, catalog, materials, canEdit, onChange, onDelete, onDuplicate, onClear }: {
+  item: FurnitureItem; catalog: Record<string, FurnitureCatalogItem>; materials: Material[]; canEdit: boolean;
+  onChange(p: Partial<FurnitureItem>): void; onDelete(): void; onDuplicate(): void; onClear(): void;
+}) {
+  const c = catalog[item.key];
+  if (!c) return <p className="text-[#888]">Unknown item {item.key}</p>;
+  const slots = { ...c.slots, ...(item.materials ?? {}) };
+  return (
+    <div className="space-y-1">
+      <div className="mb-2 flex items-center justify-between">
+        <span className="text-sm text-white">{c.name}</span>
+        <button className="text-[#777] hover:text-white" onClick={onClear}>clear</button>
+      </div>
+      <div className="text-[#888]">{Math.round(c.dimensions.w * 100)} × {Math.round(c.dimensions.d * 100)} × {Math.round(c.dimensions.h * 100)} cm (W × D × H)</div>
+      <NumField label="X (m)" value={item.position[0]} disabled={!canEdit} step={0.05} onChange={(v) => onChange({ position: [v, item.position[1]] })} />
+      <NumField label="Y (m)" value={item.position[1]} disabled={!canEdit} step={0.05} onChange={(v) => onChange({ position: [item.position[0], v] })} />
+      <NumField label="Rotation (°)" value={item.rotation} disabled={!canEdit} step={15} onChange={(v) => onChange({ rotation: ((v % 360) + 360) % 360 })} />
+      {canEdit && (
+        <div className="flex gap-1 pt-1">
+          <button className="flex-1 rounded bg-studio-3 px-2 py-1 hover:text-white" onClick={() => onChange({ rotation: (item.rotation + 270) % 360 })}>⟲ 90°</button>
+          <button className="flex-1 rounded bg-studio-3 px-2 py-1 hover:text-white" onClick={() => onChange({ rotation: (item.rotation + 90) % 360 })}>⟳ 90°</button>
+          <button className="flex-1 rounded bg-studio-3 px-2 py-1 hover:text-white" onClick={onDuplicate}>Duplicate</button>
+          <button className="flex-1 rounded bg-[#5a2a22] px-2 py-1 hover:text-white" onClick={onDelete}>Delete</button>
+        </div>
+      )}
+      <div className="pt-2 text-[#999]">Finishes</div>
+      {Object.entries(slots).map(([slot, key]) => (
+        <label key={slot} className="flex items-center justify-between gap-2 py-0.5">
+          <span className="text-[#999]">{humanize(slot)}</span>
+          <select value={key} disabled={!canEdit} onChange={(e) => onChange({ materials: { ...(item.materials ?? {}), [slot]: e.target.value } })}
+            className="w-40 rounded border border-studio-line bg-studio px-1 py-1">
+            {materials.map((m) => <option key={m.key} value={m.key}>{m.name}</option>)}
+          </select>
+        </label>
+      ))}
+    </div>
+  );
+}
+
+const RESOLUTIONS: Record<string, [number, number, string]> = {
+  "720p": [1280, 720, "1280 × 720"], "1080p": [1920, 1080, "1920 × 1080 (Full HD)"], "1440p": [2560, 1440, "2560 × 1440"],
+  "4k": [3840, 2160, "3840 × 2160 (4K)"], square: [1600, 1600, "1600 × 1600 square"], portrait: [1080, 1350, "1080 × 1350 portrait"],
+};
+
+function RenderPanel({ rev, apiRef, dirty, canEdit, nav, beforeCapture }: { rev: ModelRevision; apiRef: React.RefObject<ViewportApi | null>; dirty: boolean; canEdit: boolean; nav: Nav; beforeCapture(): void }) {
+  const { data: renders, mutate } = useApi<Render[]>(`/model-revisions/${rev.id}/renders`, {
+    refreshInterval: (d) => (d?.some((r) => r.status === "queued" || r.status === "running") ? 3000 : 0),
+  });
+  const [res, setRes] = useState("1080p");
+  const [quality, setQuality] = useState("standard");
+  const [label, setLabel] = useState("");
+  const [busy, setBusy] = useState<string | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const [viewId, setViewId] = useState<string | null>(null);
+  const view = renders?.find((r) => r.id === viewId) ?? null;
+
+  const pose = (): Pose | null => apiRef.current?.getPose() ?? null;
+
+  async function browserCapture() {
+    setBusy("browser"); setErr(null);
+    try {
+      beforeCapture();
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      const p = pose()!;
+      const [w, h] = RESOLUTIONS[res];
+      const blob = await (await fetch(apiRef.current!.capture(w, h))).blob();
+      const fd = new FormData();
+      fd.append("file", blob, "capture.png");
+      fd.append("camera", JSON.stringify(p));
+      fd.append("width", String(w));
+      fd.append("height", String(h));
+      if (label.trim()) fd.append("label", label.trim());
+      await api(`/model-revisions/${rev.id}/renders/browser`, { method: "POST", body: fd });
+      await mutate();
+    } catch (e) { setErr(e instanceof Error ? e.message : String(e)); }
+    setBusy(null);
+  }
+
+  async function queueBlender() {
+    setBusy("blender"); setErr(null);
+    try {
+      const p = pose()!;
+      await api(`/model-revisions/${rev.id}/renders`, { method: "POST", json: { camera: p, resolution: res, quality, label: label.trim() || null } });
+      await mutate();
+    } catch (e) { setErr(e instanceof Error ? e.message : String(e)); }
+    setBusy(null);
+  }
+
+  return (
+    <Section title="Renders">
+      {canEdit && (dirty ? (
+        <p className="mb-2 text-[#c9a876]">Save your changes as a new revision first. Every render is tied to a saved revision so it can always be traced back to its design.</p>
+      ) : (
+        <div className="mb-3 space-y-1.5">
+          <input value={label} onChange={(e) => setLabel(e.target.value)} placeholder="Label (optional), e.g. Living room from entry" maxLength={200} className="w-full rounded border border-studio-line bg-studio px-2 py-1" />
+          <div className="flex gap-1">
+            <select value={res} onChange={(e) => setRes(e.target.value)} aria-label="Resolution" className="min-w-0 flex-1 rounded border border-studio-line bg-studio px-1 py-1">
+              {Object.entries(RESOLUTIONS).map(([k, v]) => <option key={k} value={k}>{v[2]}</option>)}
+            </select>
+            <select value={quality} onChange={(e) => setQuality(e.target.value)} aria-label="Quality" className="w-24 rounded border border-studio-line bg-studio px-1 py-1">
+              <option value="draft">Draft</option><option value="standard">Standard</option><option value="final">Final</option>
+            </select>
+          </div>
+          <div className="flex gap-1">
+            <button disabled={!!busy || nav !== "orbit"} onClick={browserCapture} title="Instant capture of the real-time viewport at the chosen resolution"
+              className="flex-1 rounded bg-studio-3 px-2 py-1.5 text-[#ddd] hover:text-white disabled:text-[#555]">{busy === "browser" ? "Capturing…" : "Quick preview"}</button>
+            <button disabled={!!busy || nav !== "orbit"} onClick={queueBlender} title="Ray-traced render in Blender Cycles from the current camera"
+              className="flex-1 rounded bg-[#c9a876] px-2 py-1.5 font-medium text-studio disabled:bg-studio-3 disabled:text-[#666]">{busy === "blender" ? "Queueing…" : "Photoreal render"}</button>
+          </div>
+          <p className="text-[10px] text-[#666]">Quick preview captures the real-time viewport. Photoreal renders are ray-traced in Blender by a render worker; they take from under a minute (draft) to much longer (final) and wait in a queue if no worker is running.</p>
+        </div>
+      ))}
+      {err && <p className="mb-2 text-[#e8a090]">{err}</p>}
+      {!renders?.length && <p className="text-[#777]">No renders of this revision yet.</p>}
+      <div className="grid grid-cols-2 gap-1.5">
+        {renders?.map((r) => (
+          <button key={r.id} onClick={() => setViewId(r.id)} className="group relative aspect-video overflow-hidden rounded border border-studio-line bg-studio text-left">
+            {r.file ? <img src={fileUrl(r.file.id)} alt={r.label ?? "render"} className="size-full object-cover" /> :
+              <span className="flex size-full items-center justify-center text-[10px] text-[#888]">{r.status === "failed" ? "Failed" : r.status === "running" ? "Rendering…" : r.status === "cancelled" ? "Cancelled" : "Queued"}</span>}
+            <span className="absolute bottom-0 left-0 right-0 truncate bg-black/60 px-1 text-[9px] text-[#ccc]">{r.engine === "blender" ? "Cycles" : "Preview"} · {r.label ?? timeAgo(r.created_at)}</span>
+          </button>
+        ))}
+      </div>
+      {view && <RenderViewer r={view} onClose={() => setViewId(null)} onCancel={async () => { await api(`/renders/${view.id}/cancel`, { method: "POST" }); await mutate(); setViewId(null); }} canEdit={canEdit} />}
+    </Section>
+  );
+}
+
+function RenderViewer({ r, onClose, onCancel, canEdit }: { r: Render; onClose(): void; onCancel(): void; canEdit: boolean }) {
+  const secs = r.started_at && r.finished_at ? Math.round((+new Date(r.finished_at) - +new Date(r.started_at)) / 1000) : null;
+  return (
+    <div className="fixed inset-0 z-50 flex flex-col bg-black/90 p-6" onClick={onClose}>
+      <div className="mb-3 flex items-center gap-3 text-sm text-[#ccc]" onClick={(e) => e.stopPropagation()}>
+        <span className="font-display text-xl text-white">{r.label ?? (r.engine === "blender" ? "Photoreal render" : "Quick preview")}</span>
+        <span>{r.engine === "blender" ? `Blender Cycles · ${r.settings.samples} samples` : "Real-time viewport capture"} · {r.width}×{r.height} · v{r.version_number} · {humanize(r.status)}{secs !== null && r.engine === "blender" ? ` in ${secs}s` : ""}</span>
+        <span className="ml-auto flex gap-3">
+          {r.file && <a href={fileUrl(r.file.id, true)} className="underline">Download</a>}
+          {canEdit && (r.status === "queued" || r.status === "running") && <button onClick={onCancel} className="underline">Cancel</button>}
+          <button onClick={onClose}>Close</button>
+        </span>
+      </div>
+      <div className="flex min-h-0 flex-1 items-center justify-center" onClick={(e) => e.stopPropagation()}>
+        {r.file ? <img src={fileUrl(r.file.id)} alt={r.label ?? "render"} className="max-h-full max-w-full object-contain" /> :
+          <p className="text-[#aaa]">{r.status === "failed" ? `Render failed: ${r.error}` : r.status === "running" ? "Rendering in Blender…" : "Waiting for a render worker."}</p>}
+      </div>
     </div>
   );
 }

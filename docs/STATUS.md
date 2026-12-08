@@ -1,4 +1,4 @@
-# Status (Dec 8, 2026, after Phase 3 first version)
+# Status (Dec 8, 2026, after Phase 4 first version)
 
 Legend: **Done** = implemented and tested (API tests and/or the browser smoke test).
 **Partial** = works but with stated limits. **Not started** = no code yet.
@@ -33,7 +33,7 @@ Legend: **Done** = implemented and tested (API tests and/or the browser smoke te
 | Basic editing: wall length/thickness/height, opening size/position, ceiling height → rebuilds GLB as new revision | Done | moving wall endpoints does not drag connected walls yet |
 | Provenance + verified flags shown per element; uncertain dimensions shown dashed with “?” | Done | |
 | Architectural mode (clay + edges + dimension labels) / Presentation mode (PBR) | Done | same geometry |
-| Material library (25 materials, 11 categories) + per-element or per-type assignment | Done | procedural patterns, not photo textures |
+| Material library (36 materials incl. fabrics, leather, ceramics, mirror, light emitters) + per-element or per-type assignment | Done | procedural patterns, not photo textures |
 | Lighting presets (daylight, golden hour, evening w/ interior lights), sun, exposure, shadows | Done | |
 | Saved camera views | Done | stored in the revision's scene |
 | First-person walkthrough: pointer lock, WASD, run, wall collision | Done | doors are passable; no stairs / multi-storey |
@@ -55,8 +55,23 @@ Legend: **Done** = implemented and tested (API tests and/or the browser smoke te
 | SVG / DXF reconstruction | Not started | raster previews only (PDF, PNG, JPG) |
 | Real-world scanned/CAD plans | Untested | only synthetic and simple drawn plans so far; expect manual correction on busy drawings |
 
+## Phase 4: visualization — first version Done
+| Feature | Status | Notes |
+|---|---|---|
+| Furniture & fixtures catalogue: 24 items in 10 categories (sofas, tables, chairs, beds, storage, kitchen, appliances, lighting, bathroom, decor) | Done | simple parametric shapes at real dimensions, not branded products or scanned models |
+| Place, move (drag gizmo or exact X/Y), rotate, duplicate, delete furniture; per-part finishes from the material library | Done | saved in the revision's scene; walk mode collides with furniture |
+| Ceilings shown automatically at eye level, cut away from above | Done | |
+| Room camera views (eye level, one per room) + saved views with field of view | Done | |
+| Quick preview: real-time capture at an exact resolution (720p to 4K, square, portrait), saved as a render of the revision | Done | |
+| Photoreal render: Blender Cycles worker using the same GLB, materials, lighting preset and furniture | Done | tested on CPU: 1280×720 draft (32 samples) in 12–95 s; final quality on CPU is slow, use a GPU worker |
+| Render queue: queued/running/done/failed/cancelled, worker auth by token, stale-job requeue, cancel | Done | |
+| Render history per revision (studio) and per project (gallery), each traceable to its model revision | Done | |
+| Before/after slider: existing-condition photo vs render | Done | images are not auto-aligned |
+| Photographic texture sets (scanned wood, stone, etc.) | Not started | procedural patterns in both engines; good enough for drafts, not for final client imagery |
+| Materials in Blender match the browser closely but not exactly | Partial | same colours/roughness/pattern type; pattern detail differs |
+| Lighting for imported (uploaded) GLBs without a floor plan | Partial | sun + sky only, no room lights |
+
 ## Not started
-* Phase 4: furniture library, photo textures, Blender render worker, render history, before/after slider
 * Phase 5: Claude assistant with tool calling
 * Phase 6: client presentation links, comments, feedback
 * Design alternatives UI (table exists), S3/Supabase storage backend, background job queue

@@ -1,10 +1,24 @@
 from fastapi import FastAPI
 
-from app.routers import auth, blueprints, clients, company, dashboard, files, models3d, projects, reconstruction
+from app.routers import auth, blueprints, clients, company, dashboard, files, models3d, projects, reconstruction, renders
 
-app = FastAPI(title="Renoviz API", version="0.1.0", docs_url="/api/docs", openapi_url="/api/openapi.json")
+from contextlib import asynccontextmanager
 
-for r in (auth, company, clients, projects, blueprints, models3d, reconstruction, files, dashboard):
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    # Keep the built-in material library in sync for existing companies.
+    from app.core.db import SessionLocal
+    from app.services.materials import ensure_builtin_library
+    with SessionLocal() as db:
+        ensure_builtin_library(db)
+        db.commit()
+    yield
+
+
+app = FastAPI(title="Renoviz API", version="0.2.0", docs_url="/api/docs", openapi_url="/api/openapi.json", lifespan=lifespan)
+
+for r in (auth, company, clients, projects, blueprints, models3d, reconstruction, renders, files, dashboard):
     app.include_router(r.router, prefix="/api")
 
 

@@ -37,13 +37,23 @@ export interface ModelRevision {
 }
 export interface Model3D { id: UUID; area_id: UUID; name: string; description: string | null; created_at: string; revisions: ModelRevision[] }
 export interface Material { id: UUID; key: string; name: string; category: string; params: MaterialParams; builtin: boolean }
-export interface MaterialParams { base_color: string; roughness: number; metalness: number; pattern?: string; opacity?: number; transmission?: number; tile_size?: number }
+export interface MaterialParams { base_color: string; roughness: number; metalness: number; pattern?: string; opacity?: number; transmission?: number; tile_size?: number; emissive?: string; emissive_strength?: number }
 
-export interface CameraPreset { name: string; position: [number, number, number]; target: [number, number, number] }
+export interface CameraPreset { name: string; position: [number, number, number]; target: [number, number, number]; fov?: number }
+/** A placed catalog item. position is plan metres (x, y); rotation is degrees about the vertical axis. */
+export interface FurnitureItem { id: string; key: string; position: [number, number]; rotation: number; materials?: Record<string, string> }
+export interface FurnitureCatalogItem { key: string; name: string; category: string; slots: Record<string, string>; dimensions: { w: number; d: number; h: number } }
+export interface Render {
+  id: UUID; model_revision_id: UUID; engine: "browser" | "blender"; status: "queued" | "running" | "done" | "failed" | "cancelled"; label: string | null;
+  camera: { position?: number[]; target?: number[]; fov?: number }; width: number; height: number; settings: { samples?: number; quality?: string; resolution?: string };
+  error: string | null; created_at: string; started_at: string | null; finished_at: string | null; file: FileMeta | null;
+  author_name: string | null; model_name: string | null; version_number: number | null; area_name: string | null;
+}
 export interface SceneState {
   materials?: Record<string, string>; // element key ("floor--r_living", "wall--w_n", or "node:<mesh name>" for imported GLBs) -> material key
   lighting?: { preset?: string; sun_elevation?: number; sun_azimuth?: number; exposure?: number };
   cameras?: CameraPreset[];
+  furniture?: FurnitureItem[];
 }
 
 export type Provenance = "sample" | "detected" | "inferred" | "manual";

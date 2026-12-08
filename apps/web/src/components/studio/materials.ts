@@ -147,6 +147,8 @@ export function libraryMaterial(m: Pick<Material, "key" | "params">): THREE.Mesh
     opacity: p.opacity ?? 1,
     transmission: p.transmission ?? 0,
     side: p.opacity !== undefined ? THREE.DoubleSide : THREE.FrontSide,
+    emissive: p.emissive ? new THREE.Color(p.emissive) : undefined,
+    emissiveIntensity: p.emissive ? Math.min(p.emissive_strength ?? 1, 3) : 0,
   });
   mat.name = m.key;
   matCache.set(m.key, mat);

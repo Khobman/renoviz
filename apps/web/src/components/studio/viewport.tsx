@@ -3,16 +3,20 @@ import { ContactShadows, Environment, Html, Lightformer, OrbitControls, PointerL
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Suspense, useEffect, useImperativeHandle, useMemo, useRef, type Ref } from "react";
 import * as THREE from "three";
-import type { FloorPlan, Material, SceneState } from "@/lib/types";
+import type { FloorPlan, FurnitureCatalogItem, Material, SceneState } from "@/lib/types";
+import { FurnitureLayer } from "./furniture";
 import { HIGHLIGHT, ROLE_DEFAULT, archMaterial, libraryMaterial } from "./materials";
 import { collectGroups, type Group } from "./model-groups";
 
 export type Mode = "architectural" | "presentation";
 export type Nav = "orbit" | "walk";
 
+export interface Pose { position: [number, number, number]; target: [number, number, number]; fov?: number }
 export interface ViewportApi {
-  getPose(): { position: [number, number, number]; target: [number, number, number] };
-  setPose(p: { position: [number, number, number]; target: [number, number, number] }): void;
+  getPose(): Required<Pose>;
+  setPose(p: Pose): void;
+  /** Renders the current view at an exact pixel size and returns a PNG data URL. */
+  capture(width: number, height: number): string;
   topView(): void;
   frame(): void;
   snapshot(): string;
@@ -34,6 +38,9 @@ interface Props {
   walkStart: THREE.Vector3 | null;
   apiRef: Ref<ViewportApi>;
   onLockChange(locked: boolean): void;
+  catalog: Record<string, FurnitureCatalogItem>;
+  canEdit: boolean;
+  onMoveFurniture(id: string, position: [number, number]): void;
 }
 
 export function Viewport(p: Props) {
@@ -45,6 +52,10 @@ export function Viewport(p: Props) {
         <ModelScene {...p} />
         <Lights mode={p.mode} scene={p.scene} bounds={p.bounds} floorplan={p.floorplan} />
         {p.mode === "architectural" && p.floorplan && <Dimensions plan={p.floorplan} />}
+      </Suspense>
+      <Suspense fallback={null}>
+        <FurnitureLayer items={p.scene.furniture ?? []} catalog={p.catalog} library={p.library} architectural={p.mode === "architectural"}
+          selected={p.selected} editable={p.canEdit && p.nav === "orbit"} onSelect={p.onSelect} onMove={p.onMoveFurniture} />
       </Suspense>
       <Controls {...p} />
     </Canvas>
@@ -75,7 +86,7 @@ function ModelScene({ url, mode, nav, scene, library, selected, hidden, onGroups
   const highlightCache = useRef(new Map<THREE.Material, THREE.Material>());
   useEffect(() => {
     for (const g of groups) {
-      const visible = !hidden.has(g.key) && !(g.role === "ceiling" && nav === "orbit");
+      const visible = !hidden.has(g.key);
       let mat: THREE.Material | THREE.Material[];
       if (mode === "architectural") mat = archMaterial(g.role);
       else {
@@ -101,6 +112,14 @@ function ModelScene({ url, mode, nav, scene, library, selected, hidden, onGroups
       }
     }
   }, [groups, mode, nav, scene.materials, library, selected, hidden]);
+
+  // Ceilings are cut away when looking from above and shown once the camera is inside (walk, or an eye-level view).
+  const camera = useThree((s) => s.camera);
+  const ceilingTop = useMemo(() => new THREE.Box3().setFromObject(root).max.y, [root]);
+  useFrame(() => {
+    const inside = nav === "walk" || camera.position.y < ceilingTop - 0.1;
+    for (const g of groups) if (g.role === "ceiling") for (const m of g.meshes) m.visible = inside && !hidden.has(g.key);
+  });
 
   return (
     <primitive object={root}
@@ -156,6 +175,7 @@ function Lights({ mode, scene, bounds, floorplan }: { mode: Mode; scene: SceneSt
   }
   return (<>
     <hemisphereLight args={[preset === "evening" ? "#2a3350" : "#dfe8ff", "#5c5246", preset === "evening" ? 0.15 : 0.45]} />
+    <ambientLight intensity={preset === "evening" ? 0.06 : 0.25} color="#fff1e0" />
     <directionalLight ref={lightRef} position={sunPos} intensity={sunIntensity} color={sunColor} castShadow shadow-mapSize={[2048, 2048]} shadow-bias={-0.0004} shadow-normalBias={0.02} />
     {preset !== "daylight" && roomLights.map((l) => (
       <pointLight key={l.id} position={l.pos} intensity={preset === "evening" ? 6 : 2} distance={9} decay={2} color="#ffd9a8" castShadow={false} />
@@ -164,6 +184,8 @@ function Lights({ mode, scene, bounds, floorplan }: { mode: Mode; scene: SceneSt
       <Lightformer form="rect" intensity={2} position={[0, 6, 0]} rotation-x={Math.PI / 2} scale={[20, 20, 1]} />
       <Lightformer form="rect" intensity={1} color="#ffe9d0" position={[-8, 3, 0]} rotation-y={Math.PI / 2} scale={[12, 4, 1]} />
       <Lightformer form="rect" intensity={1} color="#d6e4ff" position={[8, 3, 0]} rotation-y={-Math.PI / 2} scale={[12, 4, 1]} />
+      {/* floor bounce: WebGL has no global illumination, so ceilings would otherwise render black at eye level */}
+      <Lightformer form="rect" intensity={0.8} color="#e8d2b4" position={[0, -4, 0]} rotation-x={-Math.PI / 2} scale={[20, 20, 1]} />
     </Environment>
     {bounds && <ContactShadows position={[center.x, bounds.min.y - 0.005, center.z]} scale={size * 1.5} opacity={0.45} blur={2.5} far={4} />}
   </>);
@@ -207,9 +229,12 @@ function Controls({ nav, apiRef, bounds, walkStart, onLockChange, floorplan }: P
   useImperativeHandle(apiRef, () => ({
     getPose() {
       const t = orbit.current?.target ?? camera.getWorldDirection(new THREE.Vector3()).add(camera.position);
-      return { position: camera.position.toArray() as [number, number, number], target: [t.x, t.y, t.z] };
+      return { position: camera.position.toArray() as [number, number, number], target: [t.x, t.y, t.z], fov: (camera as THREE.PerspectiveCamera).fov };
     },
-    setPose({ position, target }) {
+    setPose({ position, target, fov }) {
+      const cam = camera as THREE.PerspectiveCamera;
+      cam.fov = fov ?? 50;
+      cam.updateProjectionMatrix();
       camera.position.set(...position);
       if (orbit.current) { orbit.current.target.set(...target); orbit.current.update(); } else camera.lookAt(...target);
     },
@@ -223,6 +248,23 @@ function Controls({ nav, apiRef, bounds, walkStart, onLockChange, floorplan }: P
     },
     frame,
     snapshot: () => gl.domElement.toDataURL("image/png"),
+    capture(width, height) {
+      const cam = camera as THREE.PerspectiveCamera;
+      const size = gl.getSize(new THREE.Vector2());
+      const ratio = gl.getPixelRatio();
+      const aspect = cam.aspect;
+      gl.setPixelRatio(1);
+      gl.setSize(width, height, false);
+      cam.aspect = width / height;
+      cam.updateProjectionMatrix();
+      gl.render(scene, cam);
+      const url = gl.domElement.toDataURL("image/png");
+      gl.setPixelRatio(ratio);
+      gl.setSize(size.x, size.y, false);
+      cam.aspect = aspect;
+      cam.updateProjectionMatrix();
+      return url;
+    },
   }));
 
   if (nav === "orbit") return <OrbitControls ref={orbit} makeDefault enableDamping dampingFactor={0.12} maxPolarAngle={Math.PI * 0.495} />;
@@ -250,7 +292,7 @@ function Walk({ start, scene, onLockChange, eye }: { start: THREE.Vector3 | null
     scene.traverse((o) => {
       const m = o as THREE.Mesh;
       // Doors are treated as open (passable); floors/ceilings are horizontal and never block.
-      if (m.isMesh && m.visible && ["wall", "window", "object"].includes(m.userData.role)) out.push(m);
+      if (m.isMesh && m.visible && ["wall", "window", "object", "furniture"].includes(m.userData.role)) out.push(m);
     });
     return out;
   };

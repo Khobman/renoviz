@@ -34,7 +34,7 @@ Company ─┬─ Users (memberships with roles: owner / admin / designer / view
 | `services/api/app/services/geometry` | Floor plan schema, floor plan → GLB builder, sample plan | trimesh + earcut |
 | `services/api/app/services/blueprints` | File sniffing, PDF/image preview | pypdfium2, Pillow |
 | `services/api/app/services/vision` | Blueprint → floor plan reconstruction (`reconstruct.py`), plan → drawing renderer for test fixtures (`render_plan.py`) | OpenCV |
-| *(planned)* `services/render-worker` | Offline photoreal renders from GLB + scene JSON (Phase 4) | Blender (Cycles) headless, job queue |
+| `services/render-worker` | Photoreal renders: polls `/api/internal/render-jobs/claim` (X-Worker-Token), rebuilds the scene from GLB + scene JSON + material library, renders with Cycles, uploads PNG | Blender 5.3 as Python module (`bpy`), standard library only |
 
 The Next.js server proxies `/api/*` to FastAPI (see `next.config.ts`), so the browser talks to a
 single origin and the session cookie can be `httpOnly` + `SameSite=Lax` without CORS.
