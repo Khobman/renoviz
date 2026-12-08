@@ -1,4 +1,4 @@
-# Status (Dec 8, 2026)
+# Status (Dec 8, 2026, after Phase 3 first version)
 
 Legend: **Done** = implemented and tested (API tests and/or the browser smoke test).
 **Partial** = works but with stated limits. **Not started** = no code yet.
@@ -40,8 +40,22 @@ Legend: **Done** = implemented and tested (API tests and/or the browser smoke te
 | Save as new revision (never overwrites), revision switcher | Done | |
 | Viewport snapshot (PNG download) | Done | explicitly *not* a render |
 
+## Phase 3: blueprint reconstruction — first version Done
+| Feature | Status | Notes |
+|---|---|---|
+| Wall detection (thickness-based, axis-aligned) | Done | tested on synthetic plans at 35–150 px/m incl. JPEG noise |
+| Door / window / plain-opening detection | Partial | windows reliable on conventional symbols; a plain opening next to a door swing can be mislabelled as a door |
+| Room detection from enclosed space | Done | room areas within 8% of truth before calibration |
+| Scale inference (door width 0.85 m, else wall thickness 0.15 m) | Done | always flagged *estimated* until calibrated |
+| Calibrate scale by clicking a known length | Done | rescales the whole plan |
+| 2D correction editor over the blueprint: move walls (joined walls follow), drag wall ends with snapping, draw walls, add/move/resize doors & windows, edit rooms, re-detect rooms, verify, undo | Done | |
+| Detected / inferred / manual / verified shown per element (colour, dashes, “?”) in 2D and 3D | Done | |
+| Saved as model revision linked to the blueprint revision; corrections are child revisions | Done | |
+| Diagonal or curved walls, multi-page sets, OCR of room names and printed dimensions | Not started | |
+| SVG / DXF reconstruction | Not started | raster previews only (PDF, PNG, JPG) |
+| Real-world scanned/CAD plans | Untested | only synthetic and simple drawn plans so far; expect manual correction on busy drawings |
+
 ## Not started
-* Phase 3: blueprint → 3D reconstruction (OpenCV pipeline, correction UI on the 2D plan)
 * Phase 4: furniture library, photo textures, Blender render worker, render history, before/after slider
 * Phase 5: Claude assistant with tool calling
 * Phase 6: client presentation links, comments, feedback

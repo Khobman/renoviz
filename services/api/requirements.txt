@@ -15,3 +15,4 @@ shapely==2.2.0
 SQLAlchemy==2.1.10
 trimesh==5.2.2
 uvicorn==0.56.0
+opencv-python-headless==5.1.0.95

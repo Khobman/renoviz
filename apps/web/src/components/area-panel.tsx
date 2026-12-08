@@ -88,7 +88,7 @@ export function AreaPanel({ area }: { area: Area }) {
         </div>
         <ErrorNote error={error} />
         <div className="mb-3 rounded-lg border border-line bg-paper-2 px-4 py-3 text-xs text-ink-2">
-          Automatic blueprint-to-3D reconstruction is <strong>not built yet</strong> (Phase 3). For now you can upload a GLB exported from your CAD tool, or add the labelled sample model to try the studio.
+          To build a model from a drawing, open a blueprint and choose <strong>Generate 3D model</strong>. Detection handles simple plans with straight, axis-aligned walls; every detected element starts unverified and the scale is estimated until you calibrate it in the floor plan editor.
         </div>
         {models?.length === 0 && <p className="text-sm text-mute">No models yet.</p>}
         <div className="space-y-3">
@@ -113,7 +113,8 @@ export function AreaPanel({ area }: { area: Area }) {
                     <div className="flex items-center gap-3 text-xs text-mute">
                       <StatusBadge status={r.status} />
                       <span>{r.author_name} · {timeAgo(r.created_at)}</span>
-                      <Link href={`/studio/${r.id}`} className="text-ink underline-offset-4 hover:underline">Open</Link>
+                      {r.floorplan && <Link href={`/plan/${r.id}`} className="text-ink underline-offset-4 hover:underline">Plan</Link>}
+                      <Link href={`/studio/${r.id}`} className="text-ink underline-offset-4 hover:underline">3D</Link>
                     </div>
                   </li>
                 ))}

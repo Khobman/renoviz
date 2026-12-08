@@ -33,7 +33,7 @@ Company ─┬─ Users (memberships with roles: owner / admin / designer / view
 | `services/api` | REST API, auth, tenancy, file ingest, geometry | FastAPI, SQLAlchemy 2, Alembic, PostgreSQL, Pillow, pypdfium2, trimesh, shapely |
 | `services/api/app/services/geometry` | Floor plan schema, floor plan → GLB builder, sample plan | trimesh + earcut |
 | `services/api/app/services/blueprints` | File sniffing, PDF/image preview | pypdfium2, Pillow |
-| *(planned)* `services/vision` | Blueprint → floor plan reconstruction (Phase 3) | OpenCV |
+| `services/api/app/services/vision` | Blueprint → floor plan reconstruction (`reconstruct.py`), plan → drawing renderer for test fixtures (`render_plan.py`) | OpenCV |
 | *(planned)* `services/render-worker` | Offline photoreal renders from GLB + scene JSON (Phase 4) | Blender (Cycles) headless, job queue |
 
 The Next.js server proxies `/api/*` to FastAPI (see `next.config.ts`), so the browser talks to a
@@ -64,3 +64,15 @@ real-world scale. Photographic texture sets are a Phase 4 task.
 * File responses are immutable and cacheable (`Cache-Control: immutable`), since objects never change.
 * Planned: Draco/meshopt compression for uploaded GLBs, KTX2 textures, background job queue
   for previews/reconstruction/renders.
+
+## Reconstruction pipeline (Phase 3)
+
+`reconstruct.py` is classical computer vision, deliberately not a generative model:
+binarise → opening sweep to find the wall stroke width → keep thick strokes → split into horizontal and
+vertical runs → merge collinear runs, turning gaps into openings (window = glazing lines in the gap,
+door = swing arc beside it) → snap ends into corners/T-junctions → flood-fill enclosed space for rooms →
+infer scale. Output is the same FloorPlan JSON the editor and GLB builder use, with every element
+`provenance: detected, verified: false` and `calibration.provenance: inferred`.
+It runs synchronously (~0.2 s on a 2400 px preview); move it to the job queue when inputs get bigger.
+The 2D editor (`apps/web/src/components/plan`) overlays the plan on the blueprint preview using
+`calibration.px_per_m`.

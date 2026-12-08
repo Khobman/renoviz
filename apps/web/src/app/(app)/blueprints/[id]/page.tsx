@@ -1,7 +1,7 @@
 "use client";
 import clsx from "clsx";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
 import { BLUEPRINT_ACCEPT } from "@/components/blueprint-upload-dialog";
 import { CompareView, ZoomImage, previewSrc } from "@/components/blueprint-view";
@@ -9,10 +9,11 @@ import { useCan } from "@/components/session";
 import { Badge, Button, Dialog, ErrorNote, Field, Input, Select, Spinner, StatusBadge, Textarea } from "@/components/ui";
 import { api, fileUrl, useApi } from "@/lib/api";
 import { REVISION_STATUSES, SOURCE_LABEL, bytes, formatDate, humanize } from "@/lib/format";
-import type { Blueprint, BlueprintRevision } from "@/lib/types";
+import type { Blueprint, BlueprintRevision, Model3D } from "@/lib/types";
 
 export default function BlueprintPage() {
   const { id } = useParams<{ id: string }>();
+  const router = useRouter();
   const canEdit = useCan("designer");
   const { data: bp, error, mutate } = useApi<Blueprint>(`/blueprints/${id}`);
   const [selected, setSelected] = useState<string | null>(null);
@@ -33,6 +34,14 @@ export default function BlueprintPage() {
       await mutate();
       setSelected(r.id);
     } catch (e) { setErr(e); } finally { setBusy(null); }
+  }
+
+  async function reconstruct(r: BlueprintRevision) {
+    setBusy("recon"); setErr(null);
+    try {
+      const res = await api<{ model: Model3D }>(`/blueprint-revisions/${r.id}/reconstruct`, { method: "POST", json: {} });
+      router.push(`/plan/${res.model.revisions[0].id}`);
+    } catch (e) { setErr(e); setBusy(null); }
   }
 
   return (
@@ -94,12 +103,14 @@ export default function BlueprintPage() {
                   Restore as new latest revision
                 </Button>
                 <Button variant="secondary" className="w-full" loading={busy === "dup"} onClick={() => act(`/blueprint-revisions/${rev.id}/duplicate`, "dup")}>Duplicate revision</Button>
+                <Button className="w-full" loading={busy === "recon"} disabled={!rev.preview_file} onClick={() => reconstruct(rev)}
+                  title={rev.preview_file ? "Detect walls, doors, windows and rooms automatically" : "Needs a PDF, PNG or JPG blueprint"}>Generate 3D model from v{rev.version_number}</Button>
                 <p className="text-xs text-mute">Both create a new revision number. v{rev.version_number} itself is never changed.</p>
               </div>
             )}
             <div>
               <div className="mb-2 text-[11px] font-medium uppercase tracking-[0.14em] text-mute">Linked 3D models</div>
-              {rev.linked_models.length === 0 ? <p className="text-xs text-mute">No model is linked to this revision yet. Upload a GLB in the project area and link it here; automatic reconstruction arrives in Phase 3.</p> : (
+              {rev.linked_models.length === 0 ? <p className="text-xs text-mute">No model is linked to this revision yet. Use “Generate 3D model” above, or upload a GLB in the project area and link it.</p> : (
                 <ul className="space-y-1.5">
                   {rev.linked_models.map((m) => (
                     <li key={m.model_revision_id}><Link href={`/studio/${m.model_revision_id}`} className="text-sm underline-offset-4 hover:underline">{m.model_name} v{m.version_number}</Link> <Badge>{SOURCE_LABEL[m.source] ?? m.source}</Badge></li>
