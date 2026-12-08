@@ -49,9 +49,10 @@ export interface SceneState {
 export type Provenance = "sample" | "detected" | "inferred" | "manual";
 export interface FloorPlan {
   version: 1; units: "m"; default_wall_height: number; default_wall_height_provenance: Provenance;
-  walls: { id: string; start: [number, number]; end: [number, number]; thickness: number; height: number | null; provenance: Provenance; verified: boolean }[];
-  openings: { id: string; wall_id: string; type: "door" | "window" | "opening"; offset: number; width: number; height: number; sill_height: number; provenance: Provenance; verified: boolean }[];
+  walls: { id: string; start: [number, number]; end: [number, number]; thickness: number; height: number | null; provenance: Provenance; verified: boolean; confidence?: number | null }[];
+  openings: { id: string; wall_id: string; type: "door" | "window" | "opening"; offset: number; width: number; height: number; sill_height: number; provenance: Provenance; verified: boolean; confidence?: number | null }[];
   rooms: { id: string; name: string; polygon: [number, number][]; ceiling_height: number | null; provenance: Provenance; verified: boolean }[];
+  calibration?: { px_per_m: number; provenance: Provenance; method: string; image_width: number | null; image_height: number | null; blueprint_revision_id: string | null; preview_file_id: string | null } | null;
 }
 
 export interface Activity { id: UUID; project_id: UUID | null; action: string; entity_type: string; entity_id: UUID | null; summary: string; created_at: string; actor_name: string | null }

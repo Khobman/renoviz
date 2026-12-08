@@ -186,8 +186,9 @@ def create_child_revision(revision_id: uuid.UUID, body: NewRevisionIn, ctx: Ctx 
         f = save_file(ctx, glb, "model.glb", "model", "model/gltf-binary")
         ctx.db.flush()
         file_id, floorplan = f.id, plan.model_dump(mode="json")
-        # Editing a sample keeps it labelled as sample-derived; it is still not from a blueprint.
-        source = "sample" if parent.source == "sample" else "floorplan_editor"
+        # Corrections keep the origin label: an edited sample is still not from a blueprint, and a corrected
+        # reconstruction is still blueprint-derived (per-element provenance records what a person changed).
+        source = parent.source if parent.source in ("sample", "reconstruction") else "floorplan_editor"
     scene = body.scene if body.scene is not None else dict(parent.scene or {})
     _check_scene(scene)
     rev = ModelRevision(company_id=ctx.company_id, model_id=model.id, version_number=_next_version(ctx, model.id),

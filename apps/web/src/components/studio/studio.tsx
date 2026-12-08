@@ -104,6 +104,7 @@ export function Studio({ rev }: { rev: ModelRevision }) {
             <button key={m} onClick={() => setMode(m)} className={clsx("rounded px-3 py-1", mode === m ? "bg-[#e8e6e1] text-studio" : "text-[#aaa] hover:text-white")}>{humanize(m)}</button>
           ))}
         </div>
+        {rev.floorplan && <Link href={`/plan/${rev.id}`} className="rounded-md px-3 py-1.5 text-xs text-[#bbb] hover:bg-studio-3">Edit floor plan</Link>}
         {canEdit && (
           <button disabled={!dirty} onClick={() => setSaveOpen(true)} className="rounded-md bg-[#c9a876] px-3 py-1.5 text-xs font-medium text-studio disabled:bg-studio-3 disabled:text-[#666]">
             {dirty ? "Save as new revision" : "No changes"}

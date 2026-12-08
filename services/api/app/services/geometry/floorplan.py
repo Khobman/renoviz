@@ -18,6 +18,18 @@ Provenance = Literal["sample", "detected", "inferred", "manual"]
 Point = tuple[float, float]
 
 
+class Calibration(BaseModel):
+    """How plan metres relate to the source blueprint image."""
+
+    px_per_m: float = Field(gt=0)
+    provenance: Provenance = "inferred"
+    method: str = Field("", max_length=300)
+    image_width: int | None = None
+    image_height: int | None = None
+    blueprint_revision_id: str | None = None
+    preview_file_id: str | None = None
+
+
 class Wall(BaseModel):
     id: str = Field(min_length=1, max_length=40, pattern=r"^[A-Za-z0-9_]+$")
     start: Point
@@ -26,6 +38,7 @@ class Wall(BaseModel):
     height: float | None = Field(None, gt=0.5, le=12)
     provenance: Provenance = "manual"
     verified: bool = False
+    confidence: float | None = Field(None, ge=0, le=1)
 
     @model_validator(mode="after")
     def _len(self):
@@ -44,6 +57,7 @@ class Opening(BaseModel):
     sill_height: float = Field(0.0, ge=0, le=5)
     provenance: Provenance = "manual"
     verified: bool = False
+    confidence: float | None = Field(None, ge=0, le=1)
 
 
 class Room(BaseModel):
@@ -63,6 +77,7 @@ class FloorPlan(BaseModel):
     walls: list[Wall] = Field(max_length=2000)
     openings: list[Opening] = Field(default_factory=list, max_length=2000)
     rooms: list[Room] = Field(default_factory=list, max_length=500)
+    calibration: Calibration | None = None
 
     @model_validator(mode="after")
     def _refs(self):
